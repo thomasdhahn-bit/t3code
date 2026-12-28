@@ -1,0 +1,103 @@
+# CI for this fork on GitHub-hosted runners. Upstream's ci.yml needs Blacksmith runners, so
+# disable it (and the other upstream workflows) under Actions in the repository settings.
+# See docs/fork/README.md. Keep the check list in step with ci.yml when merging upstream.
+name: Fork CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Lint and type check
+    if: github.repository != 'pingdotgg/t3code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - &checkout
+        name: Checkout
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+      - &setup
+        name: Setup Vite+
+        uses: ./.github/actions/setup-ci-deps
+      - &electron
+        name: Ensure Electron runtime is installed
+        run: vp run --filter @t3tools/desktop ensure:electron
+      - name: Check generated files
+        run: |
+          vp run --filter @t3tools/source-control-github generate --check
+          vp run --filter t3 generate --check
+          vp run --filter @t3tools/issue-tracker-linear generate --check
+          vp run html-render:generate --check
+      - name: Check i18n catalogs
+        run: vp run i18n:check
+      - name: Check unused code
+        run: vp run knip:check
+      - name: Format, lint and type check
+        run: vpr check
+
+  test:
+    name: Test packages
+    if: github.repository != 'pingdotgg/t3code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - *checkout
+      - name: Install browser secret helper build libraries
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config
+      - *setup
+      - *electron
+      - name: Test release checks
+        run: |
+          python3 -B .github/scripts/stage-preview-bundle.test.py
+          node --test .github/scripts/*.test.mjs .github/scripts/*.test.cjs
+      - name: Test
+        run: vp run --parallel --concurrency-limit 4 --filter '!t3' --filter '!@t3tools/monorepo' --filter '!@t3tools/web' test
+
+  test_web:
+    name: Test web ${{ matrix.shard }}
+    if: github.repository != 'pingdotgg/t3code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    steps:
+      - *checkout
+      - *setup
+      - name: Install Chromium
+        run: node apps/web/node_modules/playwright/cli.js install --with-deps --only-shell chromium
+      - name: Test
+        run: vp run --filter @t3tools/web test --shard ${{ matrix.shard }}/${{ strategy.job-total }}
+
+  test_server:
+    name: Test server ${{ matrix.shard }}
+    if: github.repository != 'pingdotgg/t3code'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - *checkout
+      - *setup
+      - name: Install Chromium
+        run: node apps/server/node_modules/playwright-core/cli.js install --with-deps --only-shell chromium
+      - name: Test
+        run: vp run test:cached -- --shard ${{ matrix.shard }}/${{ strategy.job-total }} --concurrency 4 apps/server
