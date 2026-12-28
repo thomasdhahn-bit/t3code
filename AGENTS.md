@@ -158,3 +158,13 @@ Read the matching doc before changing code in that area; code review enforces th
 - No continuously repainting animations; they peg the GPU on high-refresh displays.
 - Security matters, but do not over-index on dev-mode or maintainer-only features. Read [SECURITY.md](SECURITY.md) before auditing or triaging reports.
 - If a rule here fights the task in front of you, say so loudly and get a human sign-off before breaking it.
+
+## This fork
+
+This fork adds project coordination. Read [docs/fork](docs/fork/README.md) before working on it.
+
+- New code lives in `packages/coordination` and `apps/server/src/coordination`; keep edits to upstream files small so weekly upstream merges stay easy.
+- Coordination tables are prefixed `coord_` and have their own migration table. Never add them to upstream's migrations.
+- The MVP covers web and desktop only, with Claude and Codex.
+- Coordination stays behind the `projectCoordinatorEnabled` setting.
+- Tests simulate cloud providers. Never start a real cloud session without the maintainer's approval.
