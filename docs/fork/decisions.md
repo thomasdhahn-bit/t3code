@@ -52,7 +52,7 @@ Betrieb: Der Berechtigungsmodus der Worker wird beim Start festgelegt. Wartet ei
 
 Status: Vorgeschlagen
 
-Entscheidung: Zustände Backlog, Bereit, Blockiert, Läuft, Review, Abgeschlossen, dazu Fehlgeschlagen und Abgebrochen. Abhängigkeiten als zyklenfreier Graph, Deduplizierung über einen Schlüssel je Aufgabe, höchstens zwei Review-Runden. Nicht blockierende Findings werden Backlog-Aufgaben.
+Entscheidung: Zustände Backlog, Bereit, Blockiert, Läuft, Review, Abgeschlossen, dazu Fehlgeschlagen und Abgebrochen. Abhängigkeiten als zyklenfreier Graph, Deduplizierung über einen Schlüssel je Aufgabe, höchstens zwei Review-Runden; nach der zweiten Ablehnung entscheidet der Maintainer. Nicht blockierende Findings werden Backlog-Aufgaben. Bereit und Blockiert werden aus Abhängigkeiten und offenen Fragen berechnet, nicht gespeichert.
 
 Folge: Die Regeln gelten auch, wenn das Modell sie vergisst.
 
